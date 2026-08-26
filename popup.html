@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    width: 380px; margin: 0; padding: 0;
+    font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+    background: #f0f2f5; color: #1a1a2e;
+  }
+  .head {
+    background: linear-gradient(135deg, #232f3e, #37475a);
+    color: #fff; padding: 14px 16px;
+  }
+  .head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .head p { margin: 3px 0 0; font-size: 11px; opacity: .75; }
+  .body { padding: 14px 16px; }
+  .card {
+    background: #fff; border-radius: 10px; padding: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 12px;
+  }
+  .card-lbl {
+    font-size: 10px; color: #666; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px;
+    margin-bottom: 6px;
+  }
+  .drop {
+    border: 2px dashed #febd69; border-radius: 10px; padding: 14px;
+    text-align: center; background: #fffaf0; cursor: pointer;
+    transition: .15s;
+  }
+  .drop:hover { background: #fff3d9; }
+  .drop span { font-size: 12px; color: #b8860b; font-weight: 600; }
+  #fileInp { display: none; }
+  .filelist { margin-top: 8px; max-height: 90px; overflow-y: auto; }
+  .fitem {
+    font-size: 11px; padding: 4px 8px; background: #f6f7f9;
+    border-radius: 6px; margin-bottom: 4px; display: flex;
+    justify-content: space-between; align-items: center;
+  }
+  .fitem .cnt { color: #888; }
+  .fitem.active { background: #e3f2fd; font-weight: 600; }
+  .fitem.done { background: #e8f5e9; }
+  .or {
+    text-align: center; font-size: 10px; color: #999;
+    font-weight: 700; letter-spacing: 1px; margin: 8px 0;
+  }
+  .paste-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .paste-cnt { font-size: 11px; color: #2e7d32; font-weight: 600; }
+  #pasteBox {
+    width: 100%; min-height: 70px; max-height: 140px; resize: vertical;
+    border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px;
+    font-family: "Consolas", monospace; font-size: 11px;
+    background: #fafbfc; color: #222; outline: none;
+  }
+  #pasteBox:focus { border-color: #febd69; background: #fff; }
+  .mini-btn {
+    background: #eee; color: #555; border: none; border-radius: 6px;
+    padding: 3px 8px; font-size: 10px; cursor: pointer; font-weight: 600;
+  }
+  .mini-btn:hover { background: #ddd; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: none; border-radius: 8px;
+    padding: 10px; font-size: 12px; font-weight: 700;
+    transition: .15s;
+  }
+  button:active { transform: scale(.97); }
+  #startBtn {
+    background: #febd69; color: #232f3e;
+    flex: 1 1 calc(50% - 3px);
+  }
+  #startBtn:hover { background: #f5a93f; }
+  #startBoughtBtn {
+    background: linear-gradient(135deg, #6a1b9a, #8e24aa); color: #fff;
+    flex: 1 1 calc(50% - 3px);
+  }
+  #startBoughtBtn:hover { filter: brightness(1.08); }
+  #stopBtn {
+    background: #eee; color: #c62828;
+    flex: 1 1 100%; margin-top: 6px;
+  }
+  #stopBtn:hover { background: #ffebee; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat {
+    background: #f6f7f9; border-radius: 8px; padding: 8px 10px; text-align: center;
+  }
+  .stat .num { font-size: 20px; font-weight: 700; }
+  .stat .lbl { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: .5px; }
+  .g .num { color: #2e7d32; }
+  .r .num { color: #c62828; }
+  .bar-wrap { background: #e0e0e0; border-radius: 6px; height: 8px; overflow: hidden; margin: 10px 0 6px; }
+  .bar { background: linear-gradient(90deg,#4caf50,#66bb6a); height: 100%; width: 0%; transition: width .3s; }
+  .cur { font-size: 11px; color: #555; word-break: break-all; min-height: 14px; }
+  .note { font-size: 10px; color: #999; text-align: center; margin-top: 4px; }
+  #toast {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%) translateY(80px);
+    background: #2e7d32; color: #fff; padding: 10px 16px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; box-shadow: 0 3px 12px rgba(0,0,0,.25);
+    opacity: 0; transition: .35s; z-index: 999; max-width: 90%; text-align: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.err { background: #c62828; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h3>ASIN Filter — Amazon</h3>
+    <p>Normal check OR Bought-only check</p>
+  </div>
+
+  <div class="body">
+    <div class="card">
+      <div class="card-lbl">Input</div>
+      <label class="drop" for="fileInp">
+        <span id="dropTxt">📂 Click to select files (.xlsx .csv .txt)</span>
+      </label>
+      <input type="file" id="fileInp" accept=".xlsx,.xls,.csv,.txt" multiple>
+      <div class="filelist" id="filelist"></div>
+
+      <div class="or">— OR —</div>
+
+      <div class="paste-row">
+        <span style="font-size:11px; color:#555; font-weight:600;">Paste ASINs below</span>
+        <span>
+          <span class="paste-cnt" id="pasteCnt"></span>
+          <button class="mini-btn" id="clearPaste">Clear</button>
+        </span>
+      </div>
+      <textarea id="pasteBox" placeholder="Paste ASINs here — one per line, comma-separated, or any format. Extension will auto-extract 10-char ASINs."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-lbl">Run</div>
+      <div class="btns">
+        <button id="startBtn" title="Full check: pack, bought, reviews+keepa, price">▶ Start (Normal)</button>
+        <button id="startBoughtBtn" title="Only check bought tag + pack size">★ Start (Bought)</button>
+        <button id="stopBtn">■ Stop</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><div class="num" id="total">0</div><div class="lbl">Total ASIN</div></div>
+        <div class="stat"><div class="num" id="done">0</div><div class="lbl">Done</div></div>
+        <div class="stat g"><div class="num" id="good">0</div><div class="lbl">Selected</div></div>
+        <div class="stat r"><div class="num" id="rej">0</div><div class="lbl">Rejected</div></div>
+      </div>
+      <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+      <div class="cur" id="cur">Idle</div>
+    </div>
+
+    <div class="note">Keep Amazon window open • Login first for best results • Files auto-download</div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
